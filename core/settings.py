@@ -169,3 +169,7 @@ MAILERS = {
 }
 
 ACCOUNT_ACTIVATION_URL = "http://localhost:8000/api/activate/{uid}/{token}/"
+
+PASSWORD_RESET_URL = (
+    "http://localhost:4200/reset-password/{uid}/{token}/"
+)
