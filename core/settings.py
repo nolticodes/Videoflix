@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'django_rq',
     'rest_framework',
+    'auth_app',
     'videoflix_app.apps.VideoflixAppConfig'
 ]
 
@@ -165,3 +166,5 @@ MAILERS = {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
 }
+
+ACCOUNT_ACTIVATION_URL = "http://localhost:8000/api/activate/{uid}/{token}/"
