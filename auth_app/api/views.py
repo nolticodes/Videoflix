@@ -3,10 +3,14 @@ from django.core.mail import send_mail
 from django.db import transaction
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
+from django.contrib.auth import get_user_model
+from django.utils.encoding import force_str
+from django.utils.http import urlsafe_base64_decode
 from rest_framework import status
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework_simplejwt.exceptions import TokenError
 
 from .serializers import RegisterSerializer
 from .tokens import activation_token_generator
@@ -48,3 +52,79 @@ class RegisterView(APIView):
             response_data["token"] = token
 
         return Response(response_data, status=status.HTTP_201_CREATED)
+
+
+class ActivateAccountView(APIView):
+    """Activate an inactive account using the token sent by email."""
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    throttle_classes = []
+
+    @transaction.atomic
+    def get(self, request, uidb64, token):
+        """Validate the activation link and mark the account as active."""
+        User = get_user_model()
+        error_message = {"message": "Account activation failed."}
+
+        try:
+            user_id = int(force_str(urlsafe_base64_decode(uidb64)))
+        except (ValueError, OverflowError):
+            return Response(error_message, status=status.HTTP_400_BAD_REQUEST)
+
+        user = (
+            User.objects.select_for_update()
+            .filter(pk=user_id, is_active=False)
+            .first()
+        )
+
+        if user is None or not activation_token_generator.check_token(user, token):
+            return Response(error_message, status=status.HTTP_400_BAD_REQUEST)
+
+        user.is_active = True
+        user.save(update_fields=["is_active"])
+
+        return Response(
+            {"message": "Account successfully activated."},
+            status=status.HTTP_200_OK,
+        )
+
+
+class LogoutView(APIView):
+    """Revoke the refresh token and clear the authentication cookies."""
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    throttle_classes = []
+
+    def post(self, request):
+        """Read the refresh cookie, blacklist its token, and log out."""
+        refresh_token = request.COOKIES.get("refresh_token")
+
+        if not refresh_token:
+            return Response(
+                {"detail": "Refresh token is required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            RefreshToken(refresh_token).blacklist()
+        except TokenError:
+            return Response(
+                {"detail": "Refresh token is invalid or expired."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        response = Response(
+            {
+                "detail": (
+                    "Logout successful! All tokens will be deleted. "
+                    "Refresh token is now invalid."
+                )
+            },
+            status=status.HTTP_200_OK,
+        )
+
+        response.delete_cookie("access_token", path="/api/", samesite="Lax")
+        response.delete_cookie("refresh_token", path="/api/", samesite="Lax")
+        return response
