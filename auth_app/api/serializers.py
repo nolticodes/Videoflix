@@ -69,3 +69,48 @@ class RegisterSerializer(serializers.Serializer):
                     {"email": "Diese E-Mail-Adresse ist bereits registriert."}
                 ) from exc
             raise
+
+
+class PasswordResetRequestSerializer(serializers.Serializer):
+    """Validate the email address submitted for a password reset."""
+
+    email = serializers.EmailField(max_length=254)
+
+
+class PasswordConfirmSerializer(serializers.Serializer):
+    """Validate the new password and its confirmation."""
+
+    new_password = serializers.CharField(
+        write_only=True,
+        trim_whitespace=False,
+    )
+    confirm_password = serializers.CharField(
+        write_only=True,
+        trim_whitespace=False,
+    )
+
+    def validate(self, attrs):
+        """Check that the passwords match and meet Django's password rules."""
+        if attrs["new_password"] != attrs["confirm_password"]:
+            raise serializers.ValidationError(
+                {"confirm_password": "The passwords do not match."}
+            )
+
+        try:
+            validate_password(
+                attrs["new_password"],
+                user=self.context["user"],
+            )
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(
+                {"new_password": exc.messages}
+            ) from exc
+
+        return attrs
+
+
+class LoginSerializer(serializers.Serializer):
+    """Validate the email address and password submitted at login."""
+
+    email = serializers.EmailField(max_length=150)
+    password = serializers.CharField(write_only=True, trim_whitespace=False)

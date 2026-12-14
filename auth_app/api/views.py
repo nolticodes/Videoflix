@@ -15,8 +15,12 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.settings import api_settings as jwt_settings
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework_simplejwt.authentication import JWTAuthentication
+from django.contrib.auth import get_user_model
+from django.contrib.auth.tokens import default_token_generator
+from django.core.mail import send_mail
+from django.contrib.auth import authenticate
 
-from .serializers import RegisterSerializer
+from .serializers import RegisterSerializer, LoginSerializer, PasswordResetRequestSerializer, PasswordConfirmSerializer
 from .tokens import activation_token_generator
 
 
@@ -181,4 +185,149 @@ class RefreshAccessTokenView(APIView):
             samesite="Lax",
             path="/api/",
         )
+        return response
+
+
+class PasswordResetRequestView(APIView):
+    """Send a password reset link to an eligible account."""
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    throttle_classes = []
+
+    def post(self, request):
+        """Validate the email and return a generic confirmation."""
+        serializer = PasswordResetRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        User = get_user_model()
+        email = serializer.validated_data["email"]
+        users = User.objects.filter(email__iexact=email, is_active=True)
+
+        for user in users:
+            if not user.has_usable_password():
+                continue
+
+            uid = urlsafe_base64_encode(force_bytes(user.pk))
+            token = default_token_generator.make_token(user)
+            reset_url = settings.PASSWORD_RESET_URL.format(
+                uid=uid,
+                token=token,
+            )
+
+            send_mail(
+                subject="Setze dein Videoflix-Passwort zurück",
+                message=(
+                    "Öffne diesen Link, um dein Passwort zurückzusetzen:\n"
+                    f"{reset_url}"
+                ),
+                from_email=None,
+                recipient_list=[user.email],
+            )
+
+        return Response(
+            {"detail": "An email has been sent to reset your password."},
+            status=status.HTTP_200_OK,
+        )
+
+
+class PasswordConfirmView(APIView):
+    """Reset a user's password after validating the email token."""
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    throttle_classes = []
+
+    @transaction.atomic
+    def post(self, request, uidb64, token):
+        """Validate the reset link and save the new password."""
+        User = get_user_model()
+        invalid_link = {"detail": "Invalid or expired password reset link."}
+
+        try:
+            user_id = int(force_str(urlsafe_base64_decode(uidb64)))
+        except (ValueError, OverflowError):
+            return Response(invalid_link, status=status.HTTP_400_BAD_REQUEST)
+
+        user = (
+            User.objects.select_for_update()
+            .filter(pk=user_id, is_active=True)
+            .first()
+        )
+
+        if user is None or not default_token_generator.check_token(user, token):
+            return Response(invalid_link, status=status.HTTP_400_BAD_REQUEST)
+
+        serializer = PasswordConfirmSerializer(
+            data=request.data,
+            context={"user": user},
+        )
+        serializer.is_valid(raise_exception=True)
+
+        user.set_password(serializer.validated_data["new_password"])
+        user.save(update_fields=["password"])
+
+        return Response(
+            {"detail": "Your Password has been successfully reset."},
+            status=status.HTTP_200_OK,
+        )
+
+
+class LoginView(APIView):
+    """Authenticate an active user and issue JWTs in HttpOnly cookies."""
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    throttle_classes = []
+
+    def post(self, request):
+        """Validate credentials and set the access and refresh cookies."""
+        serializer = LoginSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        user = authenticate(
+            request=request,
+            username=serializer.validated_data["email"].lower(),
+            password=serializer.validated_data["password"],
+        )
+
+        if user is None or not user.is_active:
+            return Response(
+                {"detail": "Invalid credentials or inactive account."},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+
+        refresh = RefreshToken.for_user(user)
+
+        response = Response(
+            {
+                "detail": "Login successful",
+                "user": {
+                    "id": user.pk,
+                    "username": user.get_username(),
+                },
+            },
+            status=status.HTTP_200_OK,
+        )
+
+        cookie_options = {
+            "httponly": True,
+            "secure": not settings.DEBUG,
+            "samesite": "Lax",
+            "path": "/api/",
+        }
+
+        response.set_cookie(
+            "access_token",
+            str(refresh.access_token),
+            max_age=int(jwt_settings.ACCESS_TOKEN_LIFETIME.total_seconds()),
+            **cookie_options,
+        )
+        response.set_cookie(
+            "refresh_token",
+            str(refresh),
+            max_age=int(jwt_settings.REFRESH_TOKEN_LIFETIME.total_seconds()),
+            **cookie_options,
+        )
+
         return response
