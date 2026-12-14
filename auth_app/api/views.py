@@ -11,6 +11,10 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import TokenError
+from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.settings import api_settings as jwt_settings
+from rest_framework.exceptions import AuthenticationFailed
+from rest_framework_simplejwt.authentication import JWTAuthentication
 
 from .serializers import RegisterSerializer
 from .tokens import activation_token_generator
@@ -127,4 +131,54 @@ class LogoutView(APIView):
 
         response.delete_cookie("access_token", path="/api/", samesite="Lax")
         response.delete_cookie("refresh_token", path="/api/", samesite="Lax")
+        return response
+
+
+class RefreshAccessTokenView(APIView):
+    """Issue a new access token using the refresh token cookie."""
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    throttle_classes = []
+
+    def post(self, request):
+        """Validate the refresh token and replace the access token cookie."""
+        refresh_token = request.COOKIES.get("refresh_token")
+
+        if not refresh_token:
+            return Response(
+                {"detail": "Refresh token is required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            refresh = RefreshToken(refresh_token)
+            user = JWTAuthentication().get_user(refresh)
+
+            if not user.is_active:
+                raise AuthenticationFailed("User account is inactive.")
+
+            access_token = str(refresh.access_token)
+        except (TokenError, AuthenticationFailed):
+            return Response(
+                {"detail": "Refresh token is invalid or expired."},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+
+        response = Response(
+            {
+                "detail": "Token refreshed",
+                "access": access_token,
+            },
+            status=status.HTTP_200_OK,
+        )
+        response.set_cookie(
+            "access_token",
+            access_token,
+            max_age=int(jwt_settings.ACCESS_TOKEN_LIFETIME.total_seconds()),
+            httponly=True,
+            secure=not settings.DEBUG,
+            samesite="Lax",
+            path="/api/",
+        )
         return response
