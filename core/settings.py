@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'django_rq',
     'rest_framework',
+    'videoflix_app.apps.VideoflixAppConfig'
 ]
 
 MIDDLEWARE = [
