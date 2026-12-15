@@ -1,3 +1,5 @@
+"""Provide authenticated views for the video catalog and HLS playback."""
+
 from rest_framework.generics import ListAPIView
 from rest_framework.permissions import IsAuthenticated
 
@@ -17,7 +19,7 @@ from .serializers import VideoListSerializer
 
 
 class VideoListView(ListAPIView):
-    """Return all videos for an authenticated user."""
+    """List all videos for authenticated users, with the newest first."""
 
     authentication_classes = [CookieJWTAuthentication]
     permission_classes = [IsAuthenticated]
@@ -38,7 +40,7 @@ class VideoManifestView(APIView):
     supported_resolutions = {"480p", "720p", "1080p"}
 
     def get(self, request, movie_id, resolution):
-        """Return the requested playlist if the video and file exist."""
+        """Return the playlist or raise a 404 for an unavailable variant."""
         if resolution not in self.supported_resolutions:
             raise NotFound("Resolution not found.")
 
@@ -61,14 +63,14 @@ class VideoManifestView(APIView):
 
 
 class VideoSegmentView(APIView):
-    """Serve an HLS segment to an authenticated user."""
+    """Serve individual HLS segments to authenticated users."""
 
     authentication_classes = [CookieJWTAuthentication]
     permission_classes = [IsAuthenticated]
     throttle_classes = []
 
     def get(self, request, movie_id, resolution, segment):
-        """Return the requested MPEG-TS segment if it exists."""
+        """Validate the resolution and filename, then return the MPEG-TS segment."""
         if resolution not in VideoManifestView.supported_resolutions:
             raise NotFound("Resolution not found.")
 

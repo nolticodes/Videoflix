@@ -1,3 +1,5 @@
+"""Define URL routes for the video catalog, HLS playlists, and HLS segments."""
+
 from django.urls import path
 
 from .views import VideoListView, VideoManifestView, VideoSegmentView

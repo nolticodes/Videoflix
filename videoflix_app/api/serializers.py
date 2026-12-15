@@ -1,10 +1,12 @@
+"""Define serializers for the video catalog API."""
+
 from rest_framework import serializers
 
 from ..models import Video
 
 
 class VideoListSerializer(serializers.ModelSerializer):
-    """Serialize video metadata for the catalog."""
+    """Serialize video metadata, including the thumbnail URL."""
 
     thumbnail_url = serializers.ImageField(
         source="thumbnail",
@@ -13,6 +15,8 @@ class VideoListSerializer(serializers.ModelSerializer):
     )
 
     class Meta:
+        """Specify the video model and the fields exposed by the catalog API."""
+
         model = Video
         fields = (
             "id",
