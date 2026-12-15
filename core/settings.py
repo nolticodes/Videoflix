@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'django_rq',
     'rest_framework',
+    "corsheaders",
     'rest_framework_simplejwt.token_blacklist',
     'auth_app',
     'videoflix_app.apps.VideoflixAppConfig'
@@ -51,6 +52,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    "corsheaders.middleware.CorsMiddleware",
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -173,3 +175,9 @@ ACCOUNT_ACTIVATION_URL = "http://localhost:8000/api/activate/{uid}/{token}/"
 PASSWORD_RESET_URL = (
     "http://localhost:4200/reset-password/{uid}/{token}/"
 )
+
+CORS_ALLOWED_ORIGINS = [
+    "http://127.0.0.1:5500",
+    "http://localhost:5500",
+]
+CORS_ALLOW_CREDENTIALS = True
