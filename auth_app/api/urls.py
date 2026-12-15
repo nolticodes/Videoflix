@@ -1,3 +1,5 @@
+"""Define URL routes for registration, activation, login, logout, token refresh, and password reset."""
+
 from django.urls import path
 
 from .views import ActivateAccountView, RegisterView, LoginView, LogoutView, RefreshAccessTokenView, PasswordResetRequestView, PasswordConfirmView

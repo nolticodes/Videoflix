@@ -1,3 +1,5 @@
+"""Handle account registration, activation, authentication, and password reset."""
+
 from django.conf import settings
 from django.core.mail import send_mail
 from django.db import transaction
@@ -33,7 +35,7 @@ class RegisterView(APIView):
 
     @transaction.atomic
     def post(self, request):
-        """Create an inactive account and return HTTP 201."""
+        """Create an inactive account, send its activation link, and return HTTP 201."""
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
@@ -71,7 +73,7 @@ class ActivateAccountView(APIView):
 
     @transaction.atomic
     def get(self, request, uidb64, token):
-        """Validate the activation link and mark the account as active."""
+        """Decode the user ID, verify the token, and activate the account."""
         User = get_user_model()
         error_message = {"message": "Account activation failed."}
 
@@ -106,7 +108,7 @@ class LogoutView(APIView):
     throttle_classes = []
 
     def post(self, request):
-        """Read the refresh cookie, blacklist its token, and log out."""
+        """Blacklist the token from the refresh cookie and clear both cookies."""
         refresh_token = request.COOKIES.get("refresh_token")
 
         if not refresh_token:
@@ -146,7 +148,7 @@ class RefreshAccessTokenView(APIView):
     throttle_classes = []
 
     def post(self, request):
-        """Validate the refresh token and replace the access token cookie."""
+        """Verify the refresh token and return a new access token and cookie."""
         refresh_token = request.COOKIES.get("refresh_token")
 
         if not refresh_token:
@@ -189,14 +191,14 @@ class RefreshAccessTokenView(APIView):
 
 
 class PasswordResetRequestView(APIView):
-    """Send a password reset link to an eligible account."""
+    """Send reset links to active accounts with usable passwords."""
 
     authentication_classes = []
     permission_classes = [AllowAny]
     throttle_classes = []
 
     def post(self, request):
-        """Validate the email and return a generic confirmation."""
+        """Email eligible accounts and return the same response for any valid address."""
         serializer = PasswordResetRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -232,7 +234,7 @@ class PasswordResetRequestView(APIView):
 
 
 class PasswordConfirmView(APIView):
-    """Reset a user's password after validating the email token."""
+    """Reset an active user's password using the token sent by email."""
 
     authentication_classes = []
     permission_classes = [AllowAny]
@@ -240,7 +242,7 @@ class PasswordConfirmView(APIView):
 
     @transaction.atomic
     def post(self, request, uidb64, token):
-        """Validate the reset link and save the new password."""
+        """Validate the reset link and store the hash of the new password."""
         User = get_user_model()
         invalid_link = {"detail": "Invalid or expired password reset link."}
 
@@ -281,7 +283,7 @@ class LoginView(APIView):
     throttle_classes = []
 
     def post(self, request):
-        """Validate credentials and set the access and refresh cookies."""
+        """Check the credentials, return user details, and set both JWT cookies."""
         serializer = LoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 

@@ -1,3 +1,5 @@
+"""Validate requests for registration, login, and password reset."""
+
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -18,7 +20,7 @@ class RegisterSerializer(serializers.Serializer):
     )
 
     def validate_email(self, value):
-        """Normalize the email address and check whether it is already in use."""
+        """Lowercase the email and check its availability as an email and username."""
         email = value.lower()
 
         if User.objects.filter(email__iexact=email).exists():
@@ -52,7 +54,7 @@ class RegisterSerializer(serializers.Serializer):
         return attrs
 
     def create(self, validated_data):
-        """Save an inactive user with a hashed password."""
+        """Create an inactive user with the email as username and a hashed password."""
         email = validated_data["email"]
 
         try:
@@ -90,7 +92,7 @@ class PasswordConfirmSerializer(serializers.Serializer):
     )
 
     def validate(self, attrs):
-        """Check that the passwords match and meet Django's password rules."""
+        """Check that the passwords match and validate them for the user in context."""
         if attrs["new_password"] != attrs["confirm_password"]:
             raise serializers.ValidationError(
                 {"confirm_password": "The passwords do not match."}
@@ -110,7 +112,7 @@ class PasswordConfirmSerializer(serializers.Serializer):
 
 
 class LoginSerializer(serializers.Serializer):
-    """Validate the email address and password submitted at login."""
+    """Validate the input fields for login."""
 
     email = serializers.EmailField(max_length=150)
     password = serializers.CharField(write_only=True, trim_whitespace=False)
