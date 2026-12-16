@@ -31,26 +31,55 @@ Videoflix is a Django REST API for a video-on-demand application. It provides ac
 
 ### Start the Backend
 
-From the backend project directory, create a local environment file:
+Clone the repository and change into the project directory:
+
+```bash
+git clone https://github.com/nolticodes/Videoflix.git
+cd Videoflix
+```
+
+If you do not already have a `.env` file, create one from the template:
 
 ```bash
 cp -n .env.template .env
 ```
 
-Set `SECRET_KEY`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` in `.env`. For local browser access, add these values:
+Set `SECRET_KEY`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` in `.env` and keep the file out of version control. The database and Redis hosts inside Docker are `db` and `redis`. Add these values for local browser access:
 
 ```dotenv
 ALLOWED_HOSTS=localhost,127.0.0.1
 CSRF_TRUSTED_ORIGINS=http://127.0.0.1:5500,http://localhost:5500
 ```
 
-Check that Django’s `CORS_ALLOWED_ORIGINS` includes `http://127.0.0.1:5500` and that `CORS_ALLOW_CREDENTIALS` is enabled. Then start the services and prepare the database:
+In `core/settings.py`, make sure `CORS_ALLOWED_ORIGINS` includes `http://127.0.0.1:5500` and `CORS_ALLOW_CREDENTIALS` is set to `True`.
+
+Start Docker Desktop and make sure `nginx.conf` is present in the project directory. Make the backend entrypoint executable and start the services:
 
 ```bash
+chmod +x backend.entrypoint.sh
 docker compose up -d --build
+docker compose ps
+```
+
+Once the backend is running, check for pending database migrations:
+
+```bash
+docker compose exec backend python manage.py showmigrations
+```
+
+If any migrations are marked `[ ]`, apply them:
+
+```bash
 docker compose exec backend python manage.py migrate
+```
+
+To upload videos through Django Admin, create a superuser if you do not already have one:
+
+```bash
 docker compose exec backend python manage.py createsuperuser
 ```
+
+The backend is available at `http://127.0.0.1:8000`. Open [Django Admin](http://127.0.0.1:8000/admin/) to manage videos.
 
 ### Run the Frontend
 
