@@ -2,6 +2,18 @@
 
 Videoflix is a Django REST API for a video-on-demand application. It provides account registration, a protected video catalog, and HTTP Live Streaming (HLS) playback. Administrators upload videos through Django Admin. A Redis Queue (RQ) worker uses FFmpeg to generate HLS playlists and segments in 480p, 720p, and 1080p.
 
+## Table of Contents
+
+- [Features](#features)
+- [Tech Stack](#tech-stack)
+- [Getting Started](#getting-started)
+  - [Prerequisites](#prerequisites)
+  - [Start the Backend](#start-the-backend)
+  - [Run the Frontend](#run-the-frontend)
+- [Usage](#usage)
+- [API Endpoints](#api-endpoints)
+- [Development Checks](#development-checks)
+
 ## Features
 
 - Account registration with email activation and password reset
