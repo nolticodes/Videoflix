@@ -165,10 +165,24 @@ STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
 MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+    "default": {
+        "BACKEND": "django.core.mail.backends.console.EmailBackend",
     },
 }
+
+if os.getenv("SMTP_HOST"):
+    MAILERS["default"] = {
+        "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
+        "OPTIONS": {
+            "host": os.environ["SMTP_HOST"],
+            "port": int(os.getenv("SMTP_PORT", "587")),
+            "username": os.environ["SMTP_USER"],
+            "password": os.environ["SMTP_PASSWORD"],
+            "use_tls": True,
+        },
+    }
+
+    DEFAULT_FROM_EMAIL = os.environ["SMTP_FROM_EMAIL"]
 
 ACCOUNT_ACTIVATION_URL = "http://localhost:8000/api/activate/{uid}/{token}/"
 
@@ -179,5 +193,6 @@ PASSWORD_RESET_URL = (
 CORS_ALLOWED_ORIGINS = [
     "http://127.0.0.1:5500",
     "http://localhost:5500",
+    "http://127.0.0.1:5501",
 ]
 CORS_ALLOW_CREDENTIALS = True
