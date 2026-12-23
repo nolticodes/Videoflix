@@ -9,6 +9,7 @@ Videoflix is a Django REST API for a video-on-demand application. It provides ac
 - [Getting Started](#getting-started)
   - [Prerequisites](#prerequisites)
   - [Start the Backend](#start-the-backend)
+  - [Optional Setup and Troubleshooting](#optional-setup-and-troubleshooting)
   - [Run the Frontend](#run-the-frontend)
 - [Usage](#usage)
 - [API Endpoints](#api-endpoints)
@@ -50,48 +51,38 @@ git clone https://github.com/nolticodes/Videoflix.git
 cd Videoflix
 ```
 
-If you do not already have a `.env` file, create one from the template:
+Create `.env` from the template if it is missing. Use the command for your terminal.
+
+**macOS (Terminal) or Windows (WSL)**
 
 ```bash
 cp -n .env.template .env
 ```
 
-Set `SECRET_KEY`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` in `.env` and keep the file out of version control. The database and Redis hosts inside Docker are `db` and `redis`. Add these values for local browser access:
+**Windows (PowerShell)**
 
-```dotenv
-ALLOWED_HOSTS=localhost,127.0.0.1
-CSRF_TRUSTED_ORIGINS=http://127.0.0.1:5500,http://localhost:5500
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.template .env }
 ```
+
+Set `SECRET_KEY`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` in `.env` and keep the file out of version control. The database and Redis hosts inside Docker are `db` and `redis`. If your template does not already allow `127.0.0.1`, include it in `ALLOWED_HOSTS` for the supplied frontend.
 
 In `core/settings.py`, make sure `CORS_ALLOWED_ORIGINS` includes `http://127.0.0.1:5500` and `CORS_ALLOW_CREDENTIALS` is set to `True`.
 
-Start Docker Desktop and make sure `nginx.conf` is present in the project directory. Make the backend entrypoint executable and start the services:
+Start Docker Desktop. On Windows, use Linux containers. Make sure `nginx.conf` is present in the project directory, then run this command on either platform:
 
 ```bash
-chmod +x backend.entrypoint.sh
 docker compose up -d --build
-docker compose ps
 ```
 
-Once the backend is running, check for pending database migrations:
+The backend is available at `http://127.0.0.1:8000`.
 
-```bash
-docker compose exec backend python manage.py showmigrations
-```
+### Optional Setup and Troubleshooting
 
-If any migrations are marked `[ ]`, apply them:
-
-```bash
-docker compose exec backend python manage.py migrate
-```
-
-To upload videos through Django Admin, create a superuser if you do not already have one:
-
-```bash
-docker compose exec backend python manage.py createsuperuser
-```
-
-The backend is available at `http://127.0.0.1:8000`. Open [Django Admin](http://127.0.0.1:8000/admin/) to manage videos.
+- If the backend entrypoint does not apply migrations at startup, run `docker compose exec backend python manage.py migrate` after the backend starts.
+- To upload videos through [Django Admin](http://127.0.0.1:8000/admin/), run `docker compose exec backend python manage.py createsuperuser` if you do not already have an admin account.
+- **macOS or Windows with WSL:** If the container reports `backend.entrypoint.sh: permission denied`, run `chmod +x backend.entrypoint.sh` and retry startup. In WSL, use a checkout in the Linux filesystem so the executable bit can be set.
+- **Windows:** If startup reports `bad interpreter` or shows `^M` in an entrypoint error, check that `backend.entrypoint.sh` is saved with LF line endings, then restart the services.
 
 ### Run the Frontend
 
