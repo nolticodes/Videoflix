@@ -112,7 +112,7 @@ class PasswordConfirmSerializer(serializers.Serializer):
 
 
 class LoginSerializer(serializers.Serializer):
-    """Validate the input fields for login."""
+    """Validate the username and password submitted at login."""
 
-    email = serializers.EmailField(max_length=150)
+    username = serializers.CharField(max_length=150)
     password = serializers.CharField(write_only=True, trim_whitespace=False)
