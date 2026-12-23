@@ -187,7 +187,8 @@ if os.getenv("SMTP_HOST"):
 ACCOUNT_ACTIVATION_URL = "http://localhost:8000/api/activate/{uid}/{token}/"
 
 PASSWORD_RESET_URL = (
-    "http://localhost:4200/reset-password/{uid}/{token}/"
+    "http://127.0.0.1:5500/pages/auth/confirm_password.html"
+    "?uid={uid}&token={token}"
 )
 
 CORS_ALLOWED_ORIGINS = [
