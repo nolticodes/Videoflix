@@ -293,17 +293,29 @@ class LoginView(APIView):
         serializer = LoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        user = authenticate(
-            request=request,
-            username=serializer.validated_data["username"],
-            password=serializer.validated_data["password"],
-        )
+        User = get_user_model()
+        email = serializer.validated_data["email"]
+
+        try:
+            account = User.objects.get(email__iexact=email)
+        except (User.DoesNotExist, User.MultipleObjectsReturned):
+            account = None
+
+        user = None
+        if account is not None:
+            user = authenticate(
+                request=request,
+                username=account.get_username(),
+                password=serializer.validated_data["password"],
+            )
 
         if user is None or not user.is_active:
             return Response(
                 {"detail": "Invalid credentials or inactive account."},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
+
+        refresh = RefreshToken.for_user(user)
 
         refresh = RefreshToken.for_user(user)
 
