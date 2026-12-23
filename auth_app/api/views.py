@@ -25,6 +25,8 @@ from django.contrib.auth import authenticate
 from .serializers import RegisterSerializer, LoginSerializer, PasswordResetRequestSerializer, PasswordConfirmSerializer
 from .tokens import activation_token_generator
 
+from auth_app.transactional_mail import send_videoflix_email
+
 
 class RegisterView(APIView):
     """Register a user and send an activation email."""
@@ -47,7 +49,7 @@ class RegisterView(APIView):
             token=token,
         )
 
-        send_mail(
+        send_videoflix_email(
             subject="Aktiviere dein Videoflix-Konto",
             message=(
                 "Öffne diesen Link, um dein Konto zu aktivieren:\n"
@@ -55,6 +57,8 @@ class RegisterView(APIView):
             ),
             from_email=None,
             recipient_list=[user.email],
+            template_name="auth_app/emails/confirm_email.html",
+            context={"activation_url": activation_url},
         )
 
         response_data = {"user": {"id": user.pk, "email": user.email}}
@@ -217,7 +221,7 @@ class PasswordResetRequestView(APIView):
                 token=token,
             )
 
-            send_mail(
+            send_videoflix_email(
                 subject="Setze dein Videoflix-Passwort zurück",
                 message=(
                     "Öffne diesen Link, um dein Passwort zurückzusetzen:\n"
@@ -225,6 +229,8 @@ class PasswordResetRequestView(APIView):
                 ),
                 from_email=None,
                 recipient_list=[user.email],
+                template_name="auth_app/emails/password_reset.html",
+                context={"reset_url": reset_url},
             )
 
         return Response(
