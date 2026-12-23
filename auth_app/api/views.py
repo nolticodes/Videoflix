@@ -289,7 +289,7 @@ class LoginView(APIView):
 
         user = authenticate(
             request=request,
-            username=serializer.validated_data["email"].lower(),
+            username=serializer.validated_data["username"],
             password=serializer.validated_data["password"],
         )
 
