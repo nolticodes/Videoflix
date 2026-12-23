@@ -27,7 +27,7 @@ def generate_hls_variants(video_id):
                 "-c:v", "libx264", "-pix_fmt", "yuv420p",
                 "-c:a", "aac",
                 "-f", "hls", "-hls_time", "4", "-hls_playlist_type", "vod",
-                "-hls-flags", "temp_file",
+                "-hls_flags", "temp_file",
                 "-hls_segment_filename", str(output_dir / "segment_%03d.ts"),
                 str(output_dir / "index.m3u8"),
             ],
